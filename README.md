@@ -2,7 +2,8 @@
 
 [![crates.io](https://img.shields.io/crates/v/ecmqv-rs.svg)](https://crates.io/crates/ecmqv-rs)
 [![Documentation](https://docs.rs/ecmqv-rs/badge.svg)](https://docs.rs/ecmqv-rs)
-[![License: MIT/Apache-2.0](https://img.shields.io/badge/license-MIT%2FApache--2.0-blue)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE-MIT)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE-APACHE)
 
 A **pure Rust** implementation of the **ECMQV** (Elliptic Curve Menezes‑Qu‑Vanstone) key exchange protocol, following **RFC 5656** and **draft‑sullivan‑tls‑ecmqv‑01**.  
 It is `no_std` compatible and designed with constant‑time operations and automatic zeroization of secrets.
