@@ -1,6 +1,6 @@
 [package]
 name = "ecmqv-rs"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.85"
 description = "ECMQV key exchange protocol (RFC 5656, draft-sullivan-tls-ecmqv-01) for no_std environments"
@@ -36,6 +36,11 @@ k256 = { version = "0.13", default-features = false, features = ["ecdsa", "arith
 p256 = { version = "0.13", default-features = false, features = ["ecdsa", "arithmetic"], optional = true }
 elliptic-curve = { version = "0.13", default-features = false, features = ["digest"], optional = true }
 
+# New curve dependencies
+ed448-goldilocks-plus = { version = "0.16.0", default-features = false, features = ["alloc", "zeroize"], optional = true }
+p384 = { version = "0.13", default-features = false, features = ["arithmetic"], optional = true }
+p521 = { version = "0.13", default-features = false, features = ["arithmetic"], optional = true }
+
 [dev-dependencies]
 rand = "0.8.5"
 rand_chacha = "0.3.1"
@@ -47,8 +52,26 @@ x25519-dalek = "2.0"
 
 [features]
 default = ["std", "sha2", "blake3", "curve25519"]
-std = ["sha2?/std", "hkdf?/std", "blake3?/std", "rand_core/std", "futures?/std", "k256?/std", "p256?/std"]
-alloc = ["curve25519-dalek?/alloc", "k256?/alloc", "p256?/alloc"]
+std = [
+    "sha2?/std",
+    "hkdf?/std",
+    "blake3?/std",
+    "rand_core/std",
+    "futures?/std",
+    "k256?/std",
+    "p256?/std",
+    "ed448-goldilocks-plus?/std",
+    "p384?/std",
+    "p521?/std",
+]
+alloc = [
+    "curve25519-dalek?/alloc",
+    "k256?/alloc",
+    "p256?/alloc",
+    "ed448-goldilocks-plus?/alloc",
+    "p384?/alloc",
+    "p521?/alloc",
+]
 curve25519 = ["dep:curve25519-dalek"]
 secp256k1 = ["dep:k256", "elliptic-curve"]
 secp256r1 = ["dep:p256", "elliptic-curve"]
@@ -59,6 +82,10 @@ serde = ["dep:serde", "curve25519-dalek?/serde"]
 async = ["dep:futures"]
 fuzzing = []
 
+# New curve features
+curve448 = ["dep:ed448-goldilocks-plus"]
+p384 = ["dep:p384", "elliptic-curve"]
+p521 = ["dep:p521", "elliptic-curve"]
 [[bench]]
 name = "benchmark"
 harness = false

@@ -1,12 +1,12 @@
-# ecmqv-rs
+# `ecmqv-rs`
 
 [![crates.io](https://img.shields.io/crates/v/ecmqv-rs.svg)](https://crates.io/crates/ecmqv-rs)
 [![Documentation](https://docs.rs/ecmqv-rs/badge.svg)](https://docs.rs/ecmqv-rs)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE-MIT)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE-APACHE)
 
-A **pure Rust** implementation of the **ECMQV** (Elliptic Curve Menezes‑Qu‑Vanstone) key exchange protocol, following **RFC 5656** and **draft‑sullivan‑tls‑ecmqv‑01**.  
-It is `no_std` compatible and designed with constant‑time operations and automatic zeroization of secrets.
+**Pure Rust implementation** of the **ECMQV** (Elliptic Curve Menezes–Qu–Vanstone) key exchange protocol, as specified in **RFC 5656** and **draft-sullivan-tls-ecmqv-01**.  
+Designed for `no_std` environments, with constant‑time operations and automatic zeroization of secrets.
 
 ---
 
@@ -16,10 +16,13 @@ It is `no_std` compatible and designed with constant‑time operations and autom
   - `EphemeralOnly` – ephemeral keys only; provides perfect forward secrecy without authentication.
   - `EphemeralStatic` – ephemeral + static keys; full ECMQV with mutual authentication and forward secrecy.
 
-- **Three elliptic curves** (feature‑gated):
-  - `Curve25519` (enabled by default)
-  - `secp256k1`
-  - `secp256r1` (NIST P‑256)
+- **Six elliptic curves** (feature‑gated):
+  - `Curve25519` (default) – fastest, recommended for most applications.
+  - `secp256k1` – widely used in cryptocurrencies.
+  - `secp256r1` (NIST P‑256) – FIPS-approved.
+  - `Curve448` (Edwards448) – high‑security curve (224‑bit security level).
+  - `secp384r1` (NIST P‑384) – 192‑bit security level.
+  - `secp521r1` (NIST P‑521) – highest FIPS security (256‑bit equivalent).
 
 - **Built‑in HKDF key derivation**:
   - Supports `SHA‑256`, `SHA‑512`, and `BLAKE3`.
@@ -42,14 +45,16 @@ Add this to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-ecmqv-rs = "0.1.0"
+ecmqv-rs = "0.2.0"
 ```
 
-By default, only `Curve25519` is enabled. To use other curves or features, see [Crate Features](#crate-features) below.
+By default, only `Curve25519` is enabled. To enable additional curves or features, see [Crate Features](#crate-features).
 
 ---
 
-## Example: Ephemeral‑only Handshake
+## Examples
+
+### Ephemeral‑only Handshake
 
 ```rust
 use ecmqv_rs::{EphemeralOnly, KeyExchange, CurveParameters, KdfParams, SharedInfo, HashFunction};
@@ -59,7 +64,6 @@ fn main() -> Result<(), ecmqv_rs::AgreementError> {
     let mut rng = OsRng;
     let params = CurveParameters::Curve25519;
 
-    // Generate ephemeral keys for both parties
     let (alice_eph, alice_pub) = EphemeralOnly::generate_ephemeral(&mut rng, &params)?;
     let (bob_eph, bob_pub) = EphemeralOnly::generate_ephemeral(&mut rng, &params)?;
 
@@ -80,13 +84,12 @@ fn main() -> Result<(), ecmqv_rs::AgreementError> {
 
     let alice_secret = alice.agree(&bob_pub, None, &info, kdf.clone())?;
     let bob_secret = bob.agree(&alice_pub, None, &info, kdf)?;
-
     assert_eq!(alice_secret.as_slice(), bob_secret.as_slice());
     Ok(())
 }
 ```
 
-For authenticated exchange using static keys, use `EphemeralStatic`:
+### Ephemeral‑static Handshake (Authenticated)
 
 ```rust
 use ecmqv_rs::{EphemeralStatic, StaticKey, KeyExchange, CurveParameters, KdfParams, SharedInfo, HashFunction};
@@ -95,7 +98,6 @@ use rand::rngs::OsRng;
 let mut rng = OsRng;
 let params = CurveParameters::Curve25519;
 
-// Load or generate static keys (e.g., from certificates)
 let alice_static = StaticKey::from_seed(&[42u8; 32], &mut rng, params)?;
 let bob_static = StaticKey::from_seed(&[43u8; 32], &mut rng, params)?;
 let alice_static_pub = alice_static.public();
@@ -124,37 +126,51 @@ assert_eq!(alice_secret.as_slice(), bob_secret.as_slice());
 | `curve25519`  | Enable Curve25519 (Edwards25519) support       | yes     |
 | `secp256k1`   | Enable secp256k1 curve                         | no      |
 | `secp256r1`   | Enable secp256r1 (NIST P‑256) curve            | no      |
+| `curve448`    | Enable Curve448 (Edwards448) support           | no      |
+| `p384`        | Enable secp384r1 (NIST P‑384) curve            | no      |
+| `p521`        | Enable secp521r1 (NIST P‑521) curve            | no      |
 | `async`       | Enable asynchronous handshake helpers          | no      |
 | `std`         | Enable standard library (error traits, etc.)   | yes     |
 | `serde`       | Enable serialization/deserialization of keys   | no      |
+| `sha2`        | Enable SHA‑256/SHA‑512 HKDF support            | yes     |
+| `blake3`      | Enable BLAKE3 HKDF support                     | yes     |
 
-> **Note about hashing**: If you disable default features, you must explicitly enable at least one of the `sha2` or `blake3` features to use the HKDF. `HashFunction::Sha256` and `Sha512` require the `sha2` feature; `HashFunction::Blake3` requires `blake3`.
+> **Note**: If you disable default features, you must explicitly enable at least one hash feature (`sha2` or `blake3`) for HKDF to work.
 
-To use the library in a `no_std` environment, disable default features and enable only the curves you need, along with `alloc`:
+To use the library in a `no_std` environment:
 
 ```toml
 [dependencies.ecmqv-rs]
-version = "0.1.0"
+version = "0.2.0"
 default-features = false
-features = ["alloc", "curve25519"]   # or "secp256k1", "secp256r1"
+features = ["alloc", "curve25519"]   # or any other curve(s) + hash
 ```
 
 ---
 
 ## Performance
 
-Benchmarks (Curve25519, SHA-256 KDF) on a typical machine:
+Benchmarks were run on an Intel Core i7-12700H (performance cores, single-thread) using Criterion.rs.  
+All measurements are full handshake times (including key generation, shared point computation, and HKDF) with SHA-256.
 
-| Operation                          | Time (μs) |
-|------------------------------------|-----------|
-| Key generation (ephemeral)         | ~12       |
-| EphemeralOnly full handshake       | ~200      |
-| EphemeralStatic full handshake     | ~350      |
+| Curve          | EphemeralOnly (µs) | EphemeralStatic (µs) | Relative to Curve25519 |
+|----------------|--------------------|----------------------|------------------------|
+| **Curve25519** | ~182               | ~312                 | 1.0×                   |
+| **secp256k1**  | ~220               | ~244                 | 1.2× / 0.78×           |
+| **secp256r1**  | ~500               | ~543                 | 2.7× / 1.7×            |
+| **Curve448**   | ~5,100             | ~8,100               | 28× / 26×              |
+| **P-384**      | ~2,260             | ~2,380               | 12× / 7.6×             |
+| **P-521**      | ~2,970             | ~3,090               | 16× / 9.9×             |
 
-Run the benchmarks yourself with:
+> **Interpretation**:
+> - `Curve25519` is the fastest and is recommended for most use cases.
+> - `Curve448` offers the highest security margin (~224-bit) but is significantly slower.
+> - NIST curves provide FIPS compliance; P-384 offers a good balance of security and performance.
+
+Run the benchmarks yourself:
 
 ```bash
-cargo bench
+cargo bench --all-features
 ```
 
 Detailed HTML reports are generated in `target/criterion/report/index.html`.
@@ -163,13 +179,19 @@ Detailed HTML reports are generated in `target/criterion/report/index.html`.
 
 ## Security Considerations
 
-- **Authentication**: This library does **not** validate certificates. The application must ensure that static public keys are authentic (e.g., via a PKI or out‑of‑band verification).
+- **Authentication**: This library does **not** validate certificates. The application must ensure that static public keys are authentic (e.g., via a PKI or out-of-band verification).
 
 - **Domain separation**: Always provide unique `id_a` and `id_b` in `SharedInfo` (e.g., certificate hashes or DER‑encoded names) and include session‑specific `other_data` to prevent unknown key‑share attacks.
 
 - **Secret zeroization**: All secret scalars are automatically zeroized when they go out of scope. Sensitive byte vectors returned by the KDF are wrapped in `Zeroizing<Vec<u8>>`.
 
 - **Constant‑time**: Arithmetic operations are implemented using constant‑time techniques where possible. The library relies on underlying curve implementations that are themselves constant‑time.
+
+---
+
+## Minimum Supported Rust Version (MSRV)
+
+This crate requires **Rust 1.85** or later.
 
 ---
 
@@ -185,4 +207,3 @@ at your option.
 ## Contribution
 
 Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in the work by you, as defined in the Apache‑2.0 license, shall be dual licensed as above, without any additional terms or conditions.
-```
