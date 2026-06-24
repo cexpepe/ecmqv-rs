@@ -44,6 +44,12 @@ pub fn ensure_curve_supported(curve: &CurveParameters) -> Result<(), AgreementEr
         CurveParameters::Secp256k1 => Ok(()),
         #[cfg(feature = "secp256r1")]
         CurveParameters::Secp256r1 => Ok(()),
+        #[cfg(feature = "curve448")]
+        CurveParameters::Curve448 => Ok(()),
+        #[cfg(feature = "p384")]
+        CurveParameters::Secp384r1 => Ok(()),
+        #[cfg(feature = "p521")]
+        CurveParameters::Secp521r1 => Ok(()),
         _ => Err(AgreementError::UnsupportedCurve),
     }
 }
@@ -58,7 +64,15 @@ mod tests {
 
     #[test]
     fn test_ct_eq_pubkeys() {
+        #[cfg(feature = "curve25519")]
         let params = CurveParameters::Curve25519;
+        #[cfg(all(not(feature = "curve25519"), feature = "curve448"))]
+        let params = CurveParameters::Curve448;
+        #[cfg(all(not(feature = "curve25519"), not(feature = "curve448"), feature = "p384"))]
+        let params = CurveParameters::Secp384r1;
+        #[cfg(all(not(feature = "curve25519"), not(feature = "curve448"), not(feature = "p384"), feature = "p521"))]
+        let params = CurveParameters::Secp521r1;
+
         let mut rng = OsRng;
         let e1 = EphemeralKey::generate(&mut rng, params).unwrap();
         let e2 = EphemeralKey::generate(&mut rng, params).unwrap();
@@ -73,5 +87,21 @@ mod tests {
         let mut data = vec![1, 2, 3, 4];
         zeroize_bytes(&mut data);
         assert_eq!(data, vec![0, 0, 0, 0]);
+    }
+
+    #[test]
+    fn test_ensure_curve_supported() {
+        #[cfg(feature = "curve25519")]
+        assert!(ensure_curve_supported(&CurveParameters::Curve25519).is_ok());
+        #[cfg(feature = "secp256k1")]
+        assert!(ensure_curve_supported(&CurveParameters::Secp256k1).is_ok());
+        #[cfg(feature = "secp256r1")]
+        assert!(ensure_curve_supported(&CurveParameters::Secp256r1).is_ok());
+        #[cfg(feature = "curve448")]
+        assert!(ensure_curve_supported(&CurveParameters::Curve448).is_ok());
+        #[cfg(feature = "p384")]
+        assert!(ensure_curve_supported(&CurveParameters::Secp384r1).is_ok());
+        #[cfg(feature = "p521")]
+        assert!(ensure_curve_supported(&CurveParameters::Secp521r1).is_ok());
     }
 }

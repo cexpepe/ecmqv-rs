@@ -22,6 +22,7 @@ use crate::params::CurveParameters;
 ///
 /// # Examples
 /// ```
+/// # #[cfg(feature = "curve25519")] {
 /// # use ecmqv_rs::{EphemeralOnly, KeyExchange, CurveParameters, KdfParams, SharedInfo, HashFunction};
 /// # use rand::rngs::OsRng;
 /// let mut rng = OsRng;
@@ -47,6 +48,7 @@ use crate::params::CurveParameters;
 /// let alice_secret = alice.agree(&bob_pub, None, &info, kdf.clone()).unwrap();
 /// let bob_secret = bob.agree(&alice_pub, None, &info, kdf).unwrap();
 /// assert_eq!(alice_secret.as_slice(), bob_secret.as_slice());
+/// # }
 /// ```
 pub trait KeyExchange {
     /// The type of the shared secret produced by `agree`. Always a zeroized byte vector.
@@ -72,7 +74,7 @@ pub trait KeyExchange {
     /// Performs the ECMQV key agreement.
     ///
     /// # Parameters
-    /// - `peer_ephemeral`: the peer’s ephemeral public key
+    /// - `peer_ephemeral`: the peer's ephemeral public key
     /// - `peer_static`: optional peer static public key (required if this side uses a static key)
     /// - `shared_info`: contextual information (identifiers, session data) for domain separation
     /// - `kdf_params`: parameters for the key derivation function

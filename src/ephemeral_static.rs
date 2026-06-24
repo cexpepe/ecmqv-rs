@@ -24,6 +24,7 @@ use crate::params::CurveParameters;
 ///
 /// # Example
 /// ```
+/// # #[cfg(feature = "curve25519")] {
 /// # use ecmqv_rs::{EphemeralStatic, KeyExchange, CurveParameters, KdfParams, SharedInfo, HashFunction, StaticKey};
 /// # use rand::rngs::OsRng;
 /// let mut rng = OsRng;
@@ -58,6 +59,7 @@ use crate::params::CurveParameters;
 /// let alice_secret = alice.agree(&bob_eph_pub, Some(&bob_static_pub), &info, kdf.clone()).unwrap();
 /// let bob_secret = bob.agree(&alice_eph_pub, Some(&alice_static_pub), &info, kdf).unwrap();
 /// assert_eq!(alice_secret.as_slice(), bob_secret.as_slice());
+/// # }
 /// ```
 pub struct EphemeralStatic {
     own_ephemeral: EphemeralKey,
@@ -190,7 +192,15 @@ mod tests {
 
     #[test]
     fn test_ephemeral_static_roundtrip() {
+        #[cfg(feature = "curve25519")]
         let params = CurveParameters::Curve25519;
+        #[cfg(all(not(feature = "curve25519"), feature = "curve448"))]
+        let params = CurveParameters::Curve448;
+        #[cfg(all(not(feature = "curve25519"), not(feature = "curve448"), feature = "p384"))]
+        let params = CurveParameters::Secp384r1;
+        #[cfg(all(not(feature = "curve25519"), not(feature = "curve448"), not(feature = "p384"), feature = "p521"))]
+        let params = CurveParameters::Secp521r1;
+
         let mut rng = OsRng;
 
         let alice_static_seed = [42u8; 32];
@@ -198,7 +208,6 @@ mod tests {
         let alice_static = StaticKey::from_seed(&alice_static_seed, &mut rng, params).unwrap();
         let bob_static = StaticKey::from_seed(&bob_static_seed, &mut rng, params).unwrap();
 
-        // Extract public keys before moving static keys into the struct
         let alice_static_pub = alice_static.public();
         let bob_static_pub = bob_static.public();
 
@@ -234,7 +243,15 @@ mod tests {
 
     #[test]
     fn test_missing_peer_static_fails() {
+        #[cfg(feature = "curve25519")]
         let params = CurveParameters::Curve25519;
+        #[cfg(all(not(feature = "curve25519"), feature = "curve448"))]
+        let params = CurveParameters::Curve448;
+        #[cfg(all(not(feature = "curve25519"), not(feature = "curve448"), feature = "p384"))]
+        let params = CurveParameters::Secp384r1;
+        #[cfg(all(not(feature = "curve25519"), not(feature = "curve448"), not(feature = "p384"), feature = "p521"))]
+        let params = CurveParameters::Secp521r1;
+
         let mut rng = OsRng;
         let eph = EphemeralKey::generate(&mut rng, params).unwrap();
         let static_key = StaticKey::from_seed(&[0u8; 32], &mut rng, params).unwrap();

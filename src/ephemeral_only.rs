@@ -24,6 +24,7 @@ use crate::params::CurveParameters;
 ///
 /// # Example
 /// ```
+/// # #[cfg(feature = "curve25519")] {
 /// # use ecmqv_rs::{EphemeralOnly, KeyExchange, CurveParameters, KdfParams, SharedInfo, HashFunction};
 /// # use rand::rngs::OsRng;
 /// let mut rng = OsRng;
@@ -50,6 +51,7 @@ use crate::params::CurveParameters;
 /// let alice_secret = alice.agree(&bob_pub, None, &info, kdf.clone()).unwrap();
 /// let bob_secret = bob.agree(&alice_pub, None, &info, kdf).unwrap();
 /// assert_eq!(alice_secret.as_slice(), bob_secret.as_slice());
+/// # }
 /// ```
 pub struct EphemeralOnly {
     own_ephemeral: EphemeralKey,
@@ -121,7 +123,15 @@ mod tests {
 
     #[test]
     fn test_ephemeral_only_roundtrip() {
+        #[cfg(feature = "curve25519")]
         let params = CurveParameters::Curve25519;
+        #[cfg(all(not(feature = "curve25519"), feature = "curve448"))]
+        let params = CurveParameters::Curve448;
+        #[cfg(all(not(feature = "curve25519"), not(feature = "curve448"), feature = "p384"))]
+        let params = CurveParameters::Secp384r1;
+        #[cfg(all(not(feature = "curve25519"), not(feature = "curve448"), not(feature = "p384"), feature = "p521"))]
+        let params = CurveParameters::Secp521r1;
+
         let mut rng = OsRng;
 
         let (alice_eph, alice_pub) =
